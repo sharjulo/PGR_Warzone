@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090d12" />
+    <title>PGR 战区作战台</title>
+    <meta name="description" content="PGR 战区配队与操作流程查看、管理界面" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-a"></div>
+    <div class="ambient ambient-b"></div>
+    <header class="topbar">
+      <button class="brand" id="homeButton" aria-label="返回队伍矩阵">
+        <span class="brand-mark">PGR</span>
+        <span class="brand-copy"><strong>战区作战台</strong><small>FORMATION / ROTATION</small></span>
+      </button>
+      <nav class="primary-nav" aria-label="主要导航">
+        <button class="nav-item is-active" data-view="teams">队伍矩阵</button>
+        <button class="nav-item" data-view="characters">角色列表</button>
+      </nav>
+      <div class="top-actions">
+        <button class="icon-button" id="energyConfigButton" title="编辑能量配置">能量配置</button>
+        <button class="icon-button" id="professionConfigButton" title="编辑职业配置">职业配置</button>
+        <button class="icon-button" id="operationLegendButton" title="操作图例">操作图例</button>
+        <button class="icon-button" id="exportButton" title="导出 JSON 备份">导出</button>
+        <button class="icon-button" id="reloadButton" title="重新读取 JSON">重载</button>
+        <div class="status-pill" id="dataStatus">读取中</div>
+      </div>
+    </header>
+
+    <main id="app" class="app-shell" aria-live="polite">
+      <section class="loading-state">
+        <span class="loading-line"></span>
+        <p>正在载入战区资料…</p>
+      </section>
+    </main>
+
+    <div id="modalRoot"></div>
+    <div class="toast-region" id="toastRegion" aria-live="assertive"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
