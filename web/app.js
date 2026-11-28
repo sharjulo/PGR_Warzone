@@ -2,14 +2,15 @@ const app = document.querySelector("#app");
 const statusNode = document.querySelector("#dataStatus");
 const modalRoot = document.querySelector("#modalRoot");
 const toastRegion = document.querySelector("#toastRegion");
+const offline = typeof offlineStore !== "undefined";
 
 const energyRows = [
-  { key: "attribute", label: "属性能量", shortLabel: "属性" },
-  { key: "effect", label: "效应能量", shortLabel: "效应" },
-  { key: "specialEffect", label: "特殊效应", shortLabel: "特殊" },
+  { key: "attribute", label: "属性" },
+  { key: "effect", label: "衍生效应" },
+  { key: "specialEffect", label: "特殊衍生效应" },
 ];
 
-const energyColumnColors = ["#dfe8ee", "#ff6868", "#68dfff", "#b795ff", "#d06bff", "#f7d86a"];
+const energyColumnColors = ["#71818d", "#c65846", "#227eaa", "#7b67ae", "#925e9d", "#a47317"];
 
 const state = {
   data: null,
@@ -90,7 +91,6 @@ function taxonomyEntries(data = state.data, { includeEmpty = false } = {}) {
       key: `${row.key}:${columnIndex}`,
       row: row.key,
       rowLabel: row.label,
-      shortRowLabel: row.shortLabel,
       column: columnIndex,
       label,
       color: energyColumnColors[columnIndex] || "#65dcff",
@@ -135,7 +135,6 @@ function teamEnergy(team, data = state.data) {
     key: "unconfigured",
     row: "",
     rowLabel: "未配置",
-    shortRowLabel: "未配置",
     column: -1,
     label: "未配置",
     color: "#65dcff",
@@ -197,18 +196,26 @@ function teamsForCharacter(characterId) {
 }
 
 function routeHash(view, id) {
-  if (view === "team") return `#/teams/${id}`;
-  if (view === "character") return `#/characters/${id}`;
+  if (view === "team") return `#/teams/${encodeURIComponent(id)}`;
+  if (view === "character") return `#/characters/${encodeURIComponent(id)}`;
   return `#/${view}`;
 }
 
 function parseRoute() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  if (parts[0] === "teams" && parts[1] && teamById.has(parts[1])) {
-    return { view: "team", id: parts[1] };
+  let id = parts[1];
+  if (id) {
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      // Older manually entered routes may contain a literal percent sign.
+    }
   }
-  if (parts[0] === "characters" && parts[1] && characterById.has(parts[1])) {
-    return { view: "character", id: parts[1] };
+  if (parts[0] === "teams" && teamById.has(id)) {
+    return { view: "team", id };
+  }
+  if (parts[0] === "characters" && characterById.has(id)) {
+    return { view: "character", id };
   }
   if (parts[0] === "characters") return { view: "characters", id: null };
   return { view: "teams", id: null };
@@ -255,6 +262,7 @@ function renderCurrentView() {
 
 function teamCard(team) {
   const energy = teamEnergy(team);
+  const orderLabel = escapeHtml(String(team.order).padStart(2, "0"));
   const lineup = team.lineup.map((member) => {
     const character = characterById.get(member.characterId);
     const badges = memberBadges(team, member);
@@ -267,13 +275,13 @@ function teamCard(team) {
   }).join("");
   const searchText = `${team.displayName} ${energy.label} ${energy.rowLabel} ${team.lineup.map((member) => characterById.get(member.characterId)?.name || "").join(" ")}`.toLowerCase();
   return `
-    <article class="team-card" data-action="view-team" data-team-id="${team.id}" data-order="${String(team.order).padStart(2, "0")}" data-energy="${escapeHtml(energy.key)}" data-search="${escapeHtml(searchText)}" style="--accent:${energy.color}" tabindex="0" role="button" aria-label="查看${escapeHtml(team.displayName)}">
+    <article class="team-card" data-action="view-team" data-team-id="${escapeHtml(team.id)}" data-order="${orderLabel}" data-energy="${escapeHtml(energy.key)}" data-search="${escapeHtml(searchText)}" style="--accent:${energy.color}" tabindex="0" role="button" aria-label="查看${escapeHtml(team.displayName)}">
       <div class="team-card-head">
-        <div><span class="team-index">TEAM ${String(team.order).padStart(2, "0")}</span><h2>${escapeHtml(team.displayName)}</h2></div>
-        <button class="mini-action" data-action="edit-team" data-team-id="${team.id}" aria-label="编辑${escapeHtml(team.displayName)}">编辑</button>
+        <div><span class="team-index">${orderLabel}</span><h2>${escapeHtml(team.displayName)}</h2></div>
+        <button class="mini-action" data-action="edit-team" data-team-id="${escapeHtml(team.id)}" aria-label="编辑${escapeHtml(team.displayName)}">编辑</button>
       </div>
       <div class="lineup-mini">${lineup}</div>
-      <div class="team-foot"><span>能量 <strong>${escapeHtml(energy.label)}</strong></span><span class="tag">${escapeHtml(energy.shortRowLabel)}</span><span class="arrow">→</span></div>
+      <div class="team-foot"><span>能量 <strong>${escapeHtml(energy.label)}</strong></span><span class="tag">${escapeHtml(energy.rowLabel)}</span><span class="arrow" aria-hidden="true">→</span></div>
     </article>`;
 }
 
@@ -285,9 +293,8 @@ function renderTeams() {
     <section>
       <header class="page-head">
         <div>
-          <p class="eyebrow">FORMATION MATRIX / 配队入口</p>
           <h1>队伍矩阵</h1>
-          <p>按能量或角色快速定位配队。所有能量名称实时引用统一配置，点击队伍查看配置与操作流程。</p>
+          <p>按能量或角色查找队伍，点开查看配队与流程。</p>
         </div>
         <div class="page-head-actions">
           <div class="count-stack">
@@ -328,10 +335,9 @@ function characterCard(character) {
   const weaponResonanceCount = Number.isInteger(character.weaponResonanceCount) ? character.weaponResonanceCount : 0;
   const searchText = `${character.name} ${character.shortName} ${character.rank} ${character.profession || ""} ${character.attribute || ""} ${character.effect || ""} ${teams.map((team) => team.displayName).join(" ")}`.toLowerCase();
   return `
-    <article class="character-card" data-action="view-character" data-character-id="${character.id}" data-search="${escapeHtml(searchText)}" tabindex="0" role="button" aria-label="查看${escapeHtml(character.name)}">
+    <article class="character-card" data-action="view-character" data-character-id="${escapeHtml(character.id)}" data-search="${escapeHtml(searchText)}" tabindex="0" role="button" aria-label="查看${escapeHtml(character.name)}">
       <div class="character-sigil">${escapeHtml(character.shortName.slice(0, 1))}</div>
       <div class="character-main">
-        <span class="character-code">${escapeHtml(character.id.toUpperCase())}</span>
         <h2>${escapeHtml(character.name)}</h2>
         <div class="character-meta"><strong>${escapeHtml(character.rank)}</strong><span>${teams.length} 支队伍</span></div>
         <div class="character-trait-list">
@@ -342,7 +348,7 @@ function characterCard(character) {
         <div class="character-equipment"><span>专武 ${hasSignatureWeapon ? "有" : "无"}</span><span>武器共鸣 ${weaponResonanceCount}</span></div>
         <div class="team-tag-list">${tags}${teams.length > 4 ? `<span>+${teams.length - 4}</span>` : ""}</div>
       </div>
-      <button class="mini-action" data-action="edit-character" data-character-id="${character.id}">编辑</button>
+      <button class="mini-action" data-action="edit-character" data-character-id="${escapeHtml(character.id)}">编辑</button>
     </article>`;
 }
 
@@ -351,9 +357,8 @@ function renderCharacters() {
     <section>
       <header class="page-head">
         <div>
-          <p class="eyebrow">CONSTRUCT DIRECTORY / 角色入口</p>
           <h1>角色列表</h1>
-          <p>查看角色阶级、职业、属性、效应和装备状态。点击角色可继续进入对应配队，编辑只修改全局基础信息。</p>
+          <p>查看角色的养成、装备，以及参与的队伍。</p>
         </div>
         <div class="page-head-actions">
           <div class="count-stack"><div class="metric"><strong>${state.data.characters.length}</strong><span>名角色</span></div></div>
@@ -388,9 +393,9 @@ function renderCharacterDetail(characterId) {
     const member = team.lineup.find((item) => item.characterId === character.id);
     const badges = memberBadges(team, member);
     return `
-      <button class="participation-row" data-action="view-team-from-character" data-team-id="${team.id}" data-character-id="${character.id}" style="--accent:${energy.color}">
+      <button class="participation-row" data-action="view-team-from-character" data-team-id="${escapeHtml(team.id)}" data-character-id="${escapeHtml(character.id)}" style="--accent:${energy.color}">
         <span class="participation-position">${escapeHtml(member.position)}</span>
-        <span class="participation-team"><strong>${escapeHtml(team.displayName)}</strong><small>${escapeHtml(energy.shortRowLabel)} · ${escapeHtml(energy.label)}</small></span>
+        <span class="participation-team"><strong>${escapeHtml(team.displayName)}</strong><small>${escapeHtml(energy.rowLabel)} · ${escapeHtml(energy.label)}</small></span>
         <span class="participation-badges">${badges.map((badge) => `<em>${escapeHtml(badge)}</em>`).join("")}</span>
         <span class="arrow">→</span>
       </button>`;
@@ -401,9 +406,9 @@ function renderCharacterDetail(characterId) {
         <div class="detail-heading-group">
           <button class="back-button" data-action="go-characters">← 角色列表</button>
           <div class="character-hero-sigil">${escapeHtml(character.shortName.slice(0, 1))}</div>
-          <div class="detail-title"><p class="eyebrow">CONSTRUCT PROFILE</p><h1>${escapeHtml(character.name)}</h1><p>${escapeHtml(character.shortName)} · ${escapeHtml(character.profession || "未填写")} · ${escapeHtml(character.attribute || "未填写")} / ${escapeHtml(character.effect || "无效应")}</p></div>
+          <div class="detail-title"><h1>${escapeHtml(character.name)}</h1><p>${escapeHtml(character.shortName)} · ${escapeHtml(character.profession || "未填写")}</p></div>
         </div>
-        <button class="primary-button" data-action="edit-character" data-character-id="${character.id}">编辑角色</button>
+        <button class="primary-button" data-action="edit-character" data-character-id="${escapeHtml(character.id)}">编辑角色</button>
       </header>
       <div class="character-detail-grid">
         <article class="profile-panel">
@@ -421,8 +426,8 @@ function renderCharacterDetail(characterId) {
           </dl>
         </article>
         <article class="participation-panel">
-          <div class="panel-heading"><div><span class="panel-kicker">FORMATION LINKS</span><h2>参与的队伍</h2></div><span class="panel-count">${teams.length}</span></div>
-          <div class="participation-list">${teamRows}</div>
+          <div class="panel-heading"><h2>参与的队伍</h2><span class="panel-count">${teams.length}</span></div>
+          <div class="participation-list">${teamRows || '<p>暂未加入队伍。</p>'}</div>
         </article>
       </div>
     </section>`;
@@ -433,7 +438,6 @@ function lineupValue(items, separator = " · ") {
 }
 
 function renderCompositionPanel(team) {
-  const energy = teamEnergy(team);
   const members = team.lineup.map((member) => {
     const character = characterById.get(member.characterId);
     const badges = memberBadges(team, member);
@@ -455,8 +459,8 @@ function renderCompositionPanel(team) {
   return `
     <section class="detail-panel composition-panel">
       <header class="panel-heading sticky-panel-head">
-        <div><span class="panel-kicker">FORMATION</span><h2>配队信息</h2></div>
-        <div class="panel-actions"><span class="effect-chip">能量 · ${escapeHtml(energy.label)}</span><button class="panel-close" data-action="close-team-panel" data-panel="lineup" aria-label="关闭配队信息">×</button></div>
+        <h2>配队信息</h2>
+        <button class="panel-close" data-action="close-team-panel" data-panel="lineup" aria-label="关闭配队信息">×</button>
       </header>
       <div class="loadout-stack">${members}</div>
     </section>`;
@@ -559,14 +563,14 @@ function renderFlowStep(step) {
 
 function renderFlowPanel(team) {
   const phases = team.flow.phases.map((phase) => `
-    <section class="phase-section phase-${phase.type}">
-      <header class="phase-head"><span>${phase.type === "startup" ? "START" : "LOOP"}</span><h3>${phase.type === "startup" ? "启动" : "循环"}</h3><em>${phase.steps.length} 个角色步骤</em></header>
+    <section class="phase-section phase-${escapeHtml(phase.type)}">
+      <header class="phase-head"><h3>${phase.type === "startup" ? "启动" : "循环"}</h3><em>${phase.steps.length} 个步骤</em></header>
       <div class="rotation-list">${phase.steps.map(renderFlowStep).join("")}</div>
     </section>`).join("");
   return `
     <section class="detail-panel flow-panel">
       <header class="panel-heading sticky-panel-head">
-        <div><span class="panel-kicker">ROTATION</span><h2>操作流程</h2>${team.flow.variant ? `<p>${escapeHtml(team.flow.variant)}</p>` : ""}</div>
+        <div><h2>操作流程</h2>${team.flow.variant ? `<p>${escapeHtml(team.flow.variant)}</p>` : ""}</div>
         <div class="flow-panel-actions">
           <button class="export-flow-button" data-action="export-flow" data-team-id="${escapeHtml(team.id)}" title="导出适合手机查看的长图">导出图片</button>
           <button class="panel-close" data-action="close-team-panel" data-panel="flow" aria-label="关闭操作流程">×</button>
@@ -593,14 +597,21 @@ function renderTeamDetail(teamId) {
       <header class="detail-head detail-head-spread team-detail-header">
         <div class="detail-heading-group">
           <button class="back-button" data-action="return-team-origin">← ${escapeHtml(originLabel)}</button>
-          <div class="detail-title"><p class="eyebrow">TEAM DOSSIER / ${escapeHtml(energy.rowLabel)}</p><h1>${escapeHtml(team.displayName)}</h1><p>${escapeHtml(energy.label)}能量 · 队长 ${escapeHtml(characterById.get(team.leaderCharacterId)?.shortName)} · 首发 ${escapeHtml(characterById.get(team.starterCharacterId)?.shortName)}</p></div>
+          <div class="detail-title">
+            <h1>${escapeHtml(team.displayName)}</h1>
+            <dl class="team-summary" aria-label="队伍概况">
+              <div class="summary-energy" style="--accent:${energy.color}"><dt>能量</dt><dd>${escapeHtml(energy.label)}</dd></div>
+              <div><dt>队长</dt><dd>${escapeHtml(characterById.get(team.leaderCharacterId)?.shortName)}</dd></div>
+              <div><dt>首发</dt><dd>${escapeHtml(characterById.get(team.starterCharacterId)?.shortName)}</dd></div>
+            </dl>
+          </div>
         </div>
         <div class="detail-tools">
           <div class="panel-switches">
-            <button class="switch-button ${state.teamPanels.lineup ? "is-on" : ""}" data-action="toggle-team-panel" data-panel="lineup">配队 ${state.teamPanels.lineup ? "已显示" : "已关闭"}</button>
-            <button class="switch-button ${state.teamPanels.flow ? "is-on" : ""}" data-action="toggle-team-panel" data-panel="flow">流程 ${state.teamPanels.flow ? "已显示" : "已关闭"}</button>
+            <button class="switch-button ${state.teamPanels.lineup ? "is-on" : ""}" data-action="toggle-team-panel" data-panel="lineup" aria-pressed="${state.teamPanels.lineup}">配队</button>
+            <button class="switch-button ${state.teamPanels.flow ? "is-on" : ""}" data-action="toggle-team-panel" data-panel="flow" aria-pressed="${state.teamPanels.flow}">流程</button>
           </div>
-          <button class="primary-button" data-action="edit-team" data-team-id="${team.id}">编辑队伍</button>
+          <button class="primary-button" data-action="edit-team" data-team-id="${escapeHtml(team.id)}">编辑队伍</button>
         </div>
       </header>
       <div class="team-detail-grid ${panelClass}">
@@ -643,9 +654,9 @@ function showDeleteConfirmation({ title, message, confirmLabel, onConfirm }) {
   layer.dataset.deleteBackdrop = "true";
   layer.innerHTML = `
     <section class="modal-panel modal-small" role="alertdialog" aria-modal="true" aria-labelledby="deleteConfirmationTitle">
-      <header class="modal-head"><div><span class="panel-kicker danger-kicker">DESTRUCTIVE ACTION</span><h2 id="deleteConfirmationTitle">${escapeHtml(title)}</h2></div></header>
+      <header class="modal-head"><h2 id="deleteConfirmationTitle">${escapeHtml(title)}</h2></header>
       <p class="modal-intro">${escapeHtml(message)}</p>
-      <p class="form-note">保存前仍会建立 JSON 备份，但建议确认对象无误后再继续。</p>
+      <p class="form-note">保存时会将当前资料放入历史备份。</p>
       <footer class="modal-footer"><button class="secondary-button" type="button" data-modal-action="delete-cancel">取消</button><button class="danger-button" type="button" data-modal-action="delete-confirm">${escapeHtml(confirmLabel)}</button></footer>
     </section>`;
   modalRoot.append(layer);
@@ -663,10 +674,10 @@ function openCharacterEditor(characterId = null) {
   const effects = characterEffectOptions(state.data);
   const hasSignatureWeapon = character.hasSignatureWeapon !== false;
   const weaponResonanceCount = Number.isInteger(character.weaponResonanceCount) ? character.weaponResonanceCount : 0;
-  const deleteButton = isNew ? "" : `<button class="danger-button" type="button" data-modal-action="delete-character" data-character-id="${character.id}">删除角色</button>`;
+  const deleteButton = isNew ? "" : `<button class="danger-button" type="button" data-modal-action="delete-character" data-character-id="${escapeHtml(character.id)}">删除角色</button>`;
   openModal(`
-    <form id="characterEditorForm" data-character-id="${character.id}" data-editor-mode="${isNew ? "create" : "edit"}">
-      <header class="modal-head"><div><span class="panel-kicker">${isNew ? "CREATE CONSTRUCT" : "EDIT CONSTRUCT"}</span><h2>${isNew ? "新建角色" : "编辑角色"}</h2></div><button class="modal-close" type="button" data-modal-action="close">×</button></header>
+    <form id="characterEditorForm" data-character-id="${escapeHtml(character.id)}" data-editor-mode="${isNew ? "create" : "edit"}">
+      <header class="modal-head"><h2>${isNew ? "新建角色" : "编辑角色"}</h2><button class="modal-close" type="button" data-modal-action="close" aria-label="关闭">×</button></header>
       <div class="form-grid">
         <label class="field field-wide"><span>完整名称</span><input name="name" value="${escapeHtml(character.name)}" required /></label>
         <label class="field"><span>流程简称</span><input name="shortName" value="${escapeHtml(character.shortName)}" required /></label>
@@ -710,36 +721,34 @@ function openCharacterEditor(characterId = null) {
         <label class="field"><span>专武</span><select name="hasSignatureWeapon"><option value="true" ${hasSignatureWeapon ? "selected" : ""}>有</option><option value="false" ${hasSignatureWeapon ? "" : "selected"}>无</option></select></label>
         <label class="field"><span>武器共鸣数目</span><select name="weaponResonanceCount">${[0, 1, 2, 3].map((count) => `<option value="${count}" ${count === weaponResonanceCount ? "selected" : ""}>${count}</option>`).join("")}</select></label>
       </div>
-      <p class="form-note">角色使用稳定 ID 关联队伍；简称会同步更新所有流程标签。新角色默认拥有专武、武器共鸣为 0。删除角色前，需要先从其参与的所有队伍中替换掉该角色。</p>
-      <footer class="modal-footer">${deleteButton}<span class="footer-spacer"></span><button class="secondary-button" type="button" data-modal-action="close">取消</button><button class="primary-button" type="submit">${isNew ? "创建并同步 JSON" : "保存并同步 JSON"}</button></footer>
+      <p class="form-note">修改简称后，队伍和流程中的角色名会同步更新。</p>
+      <footer class="modal-footer">${deleteButton}<span class="footer-spacer"></span><button class="secondary-button" type="button" data-modal-action="close">取消</button><button class="primary-button" type="submit">${isNew ? "创建角色" : "保存角色"}</button></footer>
     </form>`);
 }
 
 function openProfessionConfig() {
   const professions = catalogProfessionOptions(state.data);
-  const cards = professions.map((profession, index) => {
+  const cards = professions.map((profession) => {
     const references = state.data.characters.filter((character) => character.profession === profession);
-    const referenceText = references.length ? `${references.length} 名角色引用` : "暂无角色引用";
+    const referenceText = references.length ? `${references.length} 名角色使用` : "暂无角色使用";
     return `
       <article class="profession-card">
         <div class="profession-card-main">
-          <span class="profession-card-index">职业 ${String(index + 1).padStart(2, "0")}</span>
           <strong>${escapeHtml(profession)}</strong>
           <small>${escapeHtml(referenceText)}</small>
         </div>
-        <button class="danger-button compact-button profession-delete" type="button" data-modal-action="delete-profession" data-profession="${escapeHtml(profession)}" ${references.length ? "disabled" : ""} title="${references.length ? "存在角色引用，无法删除" : `删除${profession}`}" aria-label="删除${escapeHtml(profession)}">删除</button>
+        <button class="danger-button compact-button profession-delete" type="button" data-modal-action="delete-profession" data-profession="${escapeHtml(profession)}" ${references.length ? "disabled" : ""} title="${references.length ? "角色正在使用该职业" : `删除${escapeHtml(profession)}`}" aria-label="删除${escapeHtml(profession)}">删除</button>
       </article>`;
   }).join("");
   const empty = professions.length ? "" : `<div class="profession-empty">当前没有职业配置，请先新增一个职业。</div>`;
   openModal(`
-    <header class="modal-head"><div><span class="panel-kicker">PROFESSION CATALOG</span><h2>职业配置</h2></div><button class="modal-close" type="button" data-modal-action="close">×</button></header>
-    <p class="modal-intro">职业名称保存在 JSON 的 catalogs.professions 中。已有职业不提供修改入口；只有没有角色引用的职业才可以删除。</p>
+    <header class="modal-head"><h2>职业配置</h2><button class="modal-close" type="button" data-modal-action="close" aria-label="关闭">×</button></header>
+    <p class="modal-intro">可以删除尚无角色使用的职业。</p>
     <div class="profession-config-grid">${cards}${empty}</div>
     <form id="professionConfigForm" class="profession-add-form">
-      <div><span class="profession-add-kicker">ADD PROFESSION / 新增职业</span><p>新增职业后即可在角色编辑器中选择。</p></div>
-      <div class="profession-add-controls"><input name="professionName" maxlength="30" placeholder="输入职业名称" required /><button class="primary-button compact-button" type="submit">新增职业</button></div>
+      <label for="newProfessionName">职业名称</label>
+      <div class="profession-add-controls"><input id="newProfessionName" name="professionName" maxlength="30" placeholder="输入新职业名称" required /><button class="primary-button compact-button" type="submit">新增职业</button></div>
     </form>
-    <p class="form-note">删除检查只针对当前角色列表；保存成功后会自动建立 JSON 备份。</p>
     <footer class="modal-footer"><button class="primary-button" type="button" data-modal-action="close">完成</button></footer>`, "modal-medium");
 }
 
@@ -764,40 +773,40 @@ function openEnergyConfig() {
     countCharacters("effect", column.effect);
     countCharacters("specialEffect", column.specialEffect);
   });
-  const columnHeads = taxonomy.map((_, columnIndex) => `<div class="energy-column-head" style="--energy-color:${energyColumnColors[columnIndex]}"><span>${String(columnIndex + 1).padStart(2, "0")}</span><strong>能量列</strong></div>`).join("");
+  const columnHeads = taxonomy.map((_, columnIndex) => `<div class="energy-column-head" style="--energy-color:${energyColumnColors[columnIndex]}"><span>${String(columnIndex + 1).padStart(2, "0")}</span></div>`).join("");
   const rows = energyRows.map((row) => `
-    <div class="energy-row-head"><strong>${escapeHtml(row.label)}</strong><span>${escapeHtml(row.key)}</span></div>
+    <div class="energy-row-head"><strong>${escapeHtml(row.label)}</strong></div>
     ${taxonomy.map((column, columnIndex) => {
       const key = `${row.key}:${columnIndex}`;
       const value = typeof column[row.key] === "string" ? column[row.key] : "";
       const teamCount = referenceCounts.get(key) || 0;
       const characterCount = characterReferenceCounts.get(key) || 0;
       const references = [
-        teamCount ? `${teamCount} 支队伍引用` : "",
-        characterCount ? `${characterCount} 名角色引用` : "",
+        teamCount ? `${teamCount} 支队伍` : "",
+        characterCount ? `${characterCount} 名角色` : "",
       ].filter(Boolean).join(" · ");
-      return `<label class="energy-matrix-cell" style="--energy-color:${energyColumnColors[columnIndex]}"><input data-energy-row="${row.key}" data-energy-column="${columnIndex}" value="${escapeHtml(value)}" placeholder="未配置" /><small>${references || "暂无引用"}</small></label>`;
+      return `<label class="energy-matrix-cell" style="--energy-color:${energyColumnColors[columnIndex]}"><input data-energy-row="${row.key}" data-energy-column="${columnIndex}" aria-label="${row.label}，第 ${columnIndex + 1} 列" value="${escapeHtml(value)}" placeholder="未配置" /><small>${references || "暂无使用"}</small></label>`;
     }).join("")}`).join("");
   openModal(`
     <form id="energyConfigForm">
-      <header class="modal-head modal-head-sticky"><div><span class="panel-kicker">ENERGY TAXONOMY</span><h2>能量配置</h2></div><button class="modal-close" type="button" data-modal-action="close">×</button></header>
-      <p class="modal-intro">编辑 JSON 中 effectTaxonomy 的 3×6 文本矩阵。队伍保存的是单元格引用；属性和效应名称修改后也会同步到使用它们的角色。</p>
+      <header class="modal-head modal-head-sticky"><h2>能量配置</h2><button class="modal-close" type="button" data-modal-action="close" aria-label="关闭">×</button></header>
+      <p class="modal-intro">修改属性或效应名称后，使用它的角色也会同步更新。</p>
       <div class="energy-matrix-scroll">
-        <div class="energy-matrix" role="grid" aria-label="3乘6能量配置矩阵">
-          <div class="energy-matrix-corner"><span>类型</span><strong>列</strong></div>${columnHeads}${rows}
+        <div class="energy-matrix" role="group" aria-label="能量名称">
+          <div class="energy-matrix-corner" aria-hidden="true"></div>${columnHeads}${rows}
         </div>
       </div>
-      <p class="form-note">空单元格不会出现在新建队伍的能量选项中；已被队伍或角色引用的单元格不能清空。</p>
+      <p class="form-note">正在使用的能量可以改名，不能清空。</p>
       <footer class="modal-footer modal-footer-sticky"><button class="secondary-button" type="button" data-modal-action="close">取消</button><button class="primary-button" type="submit">保存能量配置</button></footer>
     </form>`, "modal-xl");
 }
 
 function consciousnessText(items) {
-  return (items || []).map((item) => `${item.count ?? ""}${item.name}`).join("\n");
+  return (items || []).map((item) => typeof item === "string" ? item : `${item.count ?? ""}${item.name}`).join("\n");
 }
 
 function characterOptions(selectedId) {
-  return state.data.characters.map((character) => `<option value="${character.id}" ${character.id === selectedId ? "selected" : ""}>${escapeHtml(character.name)} · ${escapeHtml(character.rank)}</option>`).join("");
+  return state.data.characters.map((character) => `<option value="${escapeHtml(character.id)}" ${character.id === selectedId ? "selected" : ""}>${escapeHtml(character.name)} · ${escapeHtml(character.rank)}</option>`).join("");
 }
 
 function renderLineupEditor(team) {
@@ -822,13 +831,13 @@ function stepEditorHtml(step, phaseIndex, stepIndex) {
   if (step.mode === "alternating") {
     return `
       <section class="flow-edit-step alternating-edit" data-phase-index="${phaseIndex}" data-step-index="${stepIndex}" data-mode="alternating">
-        <header><div><span class="advanced-tag">进阶 · 交替</span><strong>${escapeHtml(step.actorLabel)}</strong></div>${controls}</header>
+        <header><div><span class="advanced-tag">进阶步骤</span><strong>${escapeHtml(step.actorLabel)}</strong></div>${controls}</header>
         <div class="form-grid compact-grid">
           <label class="field"><span>角色</span><select class="step-actor">${characterOptions(step.actorId)}</select></label>
           <label class="field"><span>技巧名称</span><input class="step-technique" value="${escapeHtml(step.technique)}" /></label>
           <label class="field"><span>首次变体</span><select class="step-initial">${step.variants.map((variant) => `<option value="${escapeHtml(variant.id)}" ${variant.id === step.selectionRule.initialVariant ? "selected" : ""}>${escapeHtml(variant.id)}</option>`).join("")}</select></label>
         </div>
-        <div class="variant-edit-grid">${step.variants.map((variant, variantIndex) => `<label class="field"><span>变体 ${escapeHtml(variant.id)}${variant.id === step.selectionRule.initialVariant ? "（首次）" : ""}</span><textarea class="variant-text" data-variant-index="${variantIndex}" rows="6">${escapeHtml(variant.text)}</textarea></label>`).join("")}</div>
+        <div class="variant-edit-grid">${step.variants.map((variant, variantIndex) => `<label class="field"><span>变体 ${escapeHtml(variant.id)} 的操作</span><textarea class="variant-text" data-variant-index="${variantIndex}" rows="4" placeholder="输入操作，逗号或换行可分段" required>${escapeHtml(variant.text ?? variant.sequence.join("\n"))}</textarea></label>`).join("")}</div>
       </section>`;
   }
   return `
@@ -836,7 +845,7 @@ function stepEditorHtml(step, phaseIndex, stepIndex) {
       <header><div><span class="standard-tag">普通步骤</span><strong>${escapeHtml(step.actorLabel)}</strong></div>${controls}</header>
       <div class="form-grid step-form-grid">
         <label class="field"><span>操作角色</span><select class="step-actor">${characterOptions(step.actorId)}</select></label>
-        <label class="field field-wide"><span>原文本（逗号或换行分段）</span><textarea class="step-text" rows="4">${escapeHtml(step.text)}</textarea></label>
+        <label class="field field-wide"><span>操作顺序</span><textarea class="step-text" rows="4" placeholder="输入操作，逗号或换行可分段">${escapeHtml(step.text ?? step.sequence.join("\n"))}</textarea></label>
       </div>
     </section>`;
 }
@@ -845,21 +854,27 @@ function renderTeamEditor() {
   const team = teamEditor.draftData.teams.find((item) => item.id === teamEditor.teamId);
   const isNew = Boolean(teamEditor.isNew);
   const selectableEnergies = energyOptions(team.energyRef, teamEditor.draftData);
-  const leaderOptions = team.lineup.map((member) => `<option value="${member.characterId}" ${member.characterId === team.leaderCharacterId ? "selected" : ""}>${escapeHtml(characterById.get(member.characterId)?.name || member.characterId)}</option>`).join("");
-  const starterOptions = team.lineup.map((member) => `<option value="${member.characterId}" ${member.characterId === team.starterCharacterId ? "selected" : ""}>${escapeHtml(characterById.get(member.characterId)?.name || member.characterId)}</option>`).join("");
+  const leaderOptions = team.lineup.map((member) => `<option value="${escapeHtml(member.characterId)}" ${member.characterId === team.leaderCharacterId ? "selected" : ""}>${escapeHtml(characterById.get(member.characterId)?.name || member.characterId)}</option>`).join("");
+  const starterOptions = team.lineup.map((member) => `<option value="${escapeHtml(member.characterId)}" ${member.characterId === team.starterCharacterId ? "selected" : ""}>${escapeHtml(characterById.get(member.characterId)?.name || member.characterId)}</option>`).join("");
   const phases = team.flow.phases.map((phase, phaseIndex) => `
     <section class="flow-editor-phase" data-phase-index="${phaseIndex}">
-      <header class="editor-section-head"><div><span>${phase.type === "startup" ? "START" : "LOOP"}</span><h3>${phase.type === "startup" ? "启动流程" : "循环流程"}</h3></div><button type="button" class="secondary-button compact-button" data-modal-action="add-step" data-phase-index="${phaseIndex}">＋ 添加普通步骤</button></header>
+      <header class="editor-section-head phase-editor-head">
+        <h3>${phase.type === "startup" ? "启动流程" : "循环流程"}</h3>
+        <div class="phase-step-actions">
+          <button type="button" class="secondary-button compact-button" data-modal-action="add-step" data-step-mode="standard" data-phase-index="${phaseIndex}">＋ 添加普通步骤</button>
+          <button type="button" class="secondary-button compact-button" data-modal-action="add-step" data-step-mode="alternating" data-phase-index="${phaseIndex}">＋ 添加进阶步骤（错轮轴）</button>
+        </div>
+      </header>
       <div class="flow-editor-list">${phase.steps.map((step, stepIndex) => stepEditorHtml(step, phaseIndex, stepIndex)).join("")}</div>
     </section>`).join("");
   const content = `
-    <form id="teamEditorForm" data-team-id="${team.id}">
-      <header class="modal-head modal-head-sticky"><div><span class="panel-kicker">${isNew ? "CREATE FORMATION" : "EDIT FORMATION"}</span><h2>${isNew ? "新建队伍" : `编辑 ${escapeHtml(team.displayName)}`}</h2></div><button class="modal-close" type="button" data-modal-action="close">×</button></header>
+    <form id="teamEditorForm" data-team-id="${escapeHtml(team.id)}">
+      <header class="modal-head modal-head-sticky"><h2>${isNew ? "新建队伍" : `编辑 ${escapeHtml(team.displayName)}`}</h2><button class="modal-close" type="button" data-modal-action="close" aria-label="关闭">×</button></header>
       <div class="editor-body">
         <section class="editor-section">
-          <header class="editor-section-head"><div><span>01</span><h3>队伍信息</h3></div></header>
+          <header class="editor-section-head"><h3>队伍信息</h3></header>
           <div class="form-grid">
-            <label class="field"><span>内部名称</span><input name="teamName" value="${escapeHtml(team.name)}" required /></label>
+            <label class="field"><span>队伍名称</span><input name="teamName" value="${escapeHtml(team.name)}" required /></label>
             <label class="field"><span>显示名称</span><input name="displayName" value="${escapeHtml(team.displayName)}" required /></label>
             <label class="field"><span>能量</span><select name="energyRef" required>${selectableEnergies}</select></label>
             <label class="field"><span>队伍备注</span><input name="teamVariant" value="${escapeHtml(team.teamVariant || "")}" placeholder="可留空" /></label>
@@ -869,15 +884,15 @@ function renderTeamEditor() {
           </div>
         </section>
         <section class="editor-section">
-          <header class="editor-section-head"><div><span>02</span><h3>配队配置</h3></div><p>三个站位均可选择任意角色；改变后请同步调整队长、首发和流程角色。</p></header>
+          <header class="editor-section-head"><h3>配队配置</h3><p>更换成员后，请检查队长、首发和执行操作的角色。</p></header>
           <div class="lineup-editor-grid">${renderLineupEditor(team)}</div>
         </section>
         <section class="editor-section">
-          <header class="editor-section-head"><div><span>03</span><h3>操作流程</h3></div><p>这里显示并编辑原文本；保存后展示界面会自动拆成操作块。</p></header>
+          <header class="editor-section-head"><h3>操作流程</h3><p>用逗号或换行分段，同一段内用短横线连接连续操作。</p></header>
           <div class="flow-editor-stack">${phases}</div>
         </section>
       </div>
-      <footer class="modal-footer modal-footer-sticky">${isNew ? "" : `<button class="danger-button" type="button" data-modal-action="delete-team" data-team-id="${team.id}">删除队伍</button>`}<span class="save-hint">保存前会检查未知操作，并自动建立本地备份。</span><button class="secondary-button" type="button" data-modal-action="close">取消</button><button class="primary-button" type="submit">${isNew ? "创建并同步 JSON" : "保存并同步 JSON"}</button></footer>
+      <footer class="modal-footer modal-footer-sticky">${isNew ? "" : `<button class="danger-button" type="button" data-modal-action="delete-team" data-team-id="${escapeHtml(team.id)}">删除队伍</button>`}<span class="save-hint">保存前会检查未知操作，并自动建立本地备份。</span><button class="secondary-button" type="button" data-modal-action="close">取消</button><button class="primary-button" type="submit">${isNew ? "创建队伍" : "保存队伍"}</button></footer>
     </form>`;
   openModal(content, "modal-xl");
   if (teamEditor.scrollTop) modalRoot.querySelector(".modal-panel").scrollTop = teamEditor.scrollTop;
@@ -954,7 +969,7 @@ function requestProfessionDelete(profession) {
   const linkedCharacters = state.data.characters.filter((character) => character.profession === name);
   if (linkedCharacters.length) {
     const names = linkedCharacters.map((character) => character.shortName || character.name).join("、");
-    toast(`无法删除：${name}仍被 ${linkedCharacters.length} 名角色引用（${names}）`, "error");
+    toast(`${names}正在使用「${name}」，请先更换职业。`, "error");
     return;
   }
   showDeleteConfirmation({
@@ -1164,7 +1179,7 @@ function showUnknownModal(tokens, draftData, onConfirm) {
   layer.id = "unknownOperationLayer";
   layer.innerHTML = `
     <section class="modal-panel modal-small" role="alertdialog" aria-modal="true">
-      <header class="modal-head"><div><span class="panel-kicker warning-kicker">UNKNOWN OPERATION</span><h2>发现未知操作</h2></div></header>
+      <header class="modal-head"><h2>发现新操作</h2></header>
       <p class="modal-intro">这些名称尚未登记。返回修改，或确认创建新操作并选择分类。</p>
       <div class="unknown-list">${rows}</div>
       <footer class="modal-footer"><button class="secondary-button" type="button" data-modal-action="unknown-modify">返回修改</button><button class="primary-button" type="button" data-modal-action="unknown-confirm">确认创建并保存</button></footer>
@@ -1172,30 +1187,46 @@ function showUnknownModal(tokens, draftData, onConfirm) {
   modalRoot.append(layer);
 }
 
+async function saveToServer(draftData) {
+  const response = await fetch("/api/data", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(draftData),
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    const error = new Error(result.error || `HTTP ${response.status}`);
+    if (result.error === "unknown_operations") error.tokens = result.tokens;
+    throw error;
+  }
+  return result.data;
+}
+
+function showDataStatus(saved = false) {
+  if (offline) {
+    document.querySelector("#sessionNotice").hidden = !offlineStore.sessionOnly;
+    if (offlineStore.sessionOnly) return setStatus("仅本次使用", "saving");
+    return setStatus(saved ? "已存入浏览器" : "单文件离线版");
+  }
+  setStatus(saved ? "已保存" : "已载入");
+}
+
 async function persistDataset(draftData, successMessage, onSuccess) {
   setStatus("正在保存", "saving");
   try {
-    const response = await fetch("/api/data", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(draftData),
-    });
-    const result = await response.json();
-    if (!response.ok) {
-      if (result.error === "unknown_operations" && result.tokens?.length) {
-        showUnknownModal(result.tokens, draftData, () => persistDataset(draftData, successMessage, onSuccess));
-        return;
-      }
-      throw new Error(result.error || `HTTP ${response.status}`);
-    }
-    state.data = result.data;
+    state.data = offline ? await offlineStore.save(draftData) : await saveToServer(draftData);
     rebuildMaps();
-    setStatus(`已保存 · v${state.data.schemaVersion}`, "ready");
+    showDataStatus(true);
     closeModal();
     renderCurrentView();
     toast(successMessage);
     onSuccess?.();
   } catch (error) {
+    if (error.tokens?.length) {
+      setStatus("等待确认", "saving");
+      showUnknownModal(error.tokens, draftData, () => persistDataset(draftData, successMessage, onSuccess));
+      return;
+    }
     setStatus("保存失败", "error");
     toast(error.message, "error");
   }
@@ -1221,8 +1252,8 @@ function openOperationLegend() {
   const groups = Object.entries(state.data.catalogs.operationGroups || {}).map(([key, tokens]) => `
     <section class="legend-group"><header><span class="legend-dot op-${escapeHtml(key)}"></span><h3>${escapeHtml(labels[key] || key)}</h3></header><div>${tokens.map((token) => `<code>${escapeHtml(token)}</code>`).join("")}</div></section>`).join("");
   openModal(`
-    <header class="modal-head"><div><span class="panel-kicker">OPERATION LEGEND</span><h2>操作图例</h2></div><button class="modal-close" type="button" data-modal-action="close">×</button></header>
-    <p class="modal-intro">流程显示会按分类着色；带括号的条件操作与“切人冷却结束”提示会采用独立样式。</p>
+    <header class="modal-head"><h2>操作图例</h2><button class="modal-close" type="button" data-modal-action="close" aria-label="关闭">×</button></header>
+    <p class="modal-intro">流程中的颜色对应下列操作类别。</p>
     <div class="legend-stack">${groups}</div>
     <footer class="modal-footer"><button class="primary-button" type="button" data-modal-action="close">完成</button></footer>`, "modal-medium");
 }
@@ -1479,12 +1510,7 @@ function renderFlowExportPhase(context, phase, x, y, width, draw = false) {
     context.fillRect(x + accentWidth, y, width - accentWidth, headerHeight);
     context.fillStyle = "#bdcdd5";
     context.fillRect(x + accentWidth, y + headerHeight - 1, width - accentWidth, 1);
-    drawFlowExportText(context, isStartup ? "START" : "LOOP", x + 25, y + headerHeight / 2, 78, {
-      size: 13,
-      weight: 850,
-      color: isStartup ? "#087c98" : "#694d99",
-    });
-    drawFlowExportText(context, isStartup ? "启动" : "循环", x + 106, y + headerHeight / 2, 120, {
+    drawFlowExportText(context, isStartup ? "启动" : "循环", x + 25, y + headerHeight / 2, 120, {
       size: 22,
       weight: 850,
       color: "#18303b",
@@ -1522,7 +1548,7 @@ function renderFlowExportImage(context, team, draw = false) {
     drawFlowExportBox(context, padding, cursorY, contentWidth, coverHeight, "#f9fbfc", "#9fb5c0");
     context.fillStyle = "#087f9d";
     context.fillRect(padding, cursorY, contentWidth, 6);
-    drawFlowExportText(context, "PGR · ROTATION GUIDE", padding + 28, cursorY + 38, 560, {
+    drawFlowExportText(context, "PGR 战区作战台", padding + 28, cursorY + 38, 560, {
       size: 13,
       weight: 850,
       color: "#087c98",
@@ -1554,8 +1580,7 @@ function renderFlowExportImage(context, team, draw = false) {
 
   if (draw) {
     drawFlowExportBox(context, padding, cursorY, contentWidth, flowHeaderHeight, "#f9fbfc", "#a9bdc8");
-    drawFlowExportText(context, "ROTATION", padding + 24, cursorY + 25, 280, { size: 11, weight: 850, color: "#087c98" });
-    drawFlowExportText(context, "操作流程", padding + 24, cursorY + 59, 300, { size: 29, weight: 850, color: "#132630" });
+    drawFlowExportText(context, "操作流程", padding + 24, cursorY + flowHeaderHeight / 2, 300, { size: 29, weight: 850, color: "#132630" });
     if (team.flow.variant) {
       drawFlowExportText(context, team.flow.variant, padding + contentWidth - 24, cursorY + flowHeaderHeight / 2, 650, {
         size: 15,
@@ -1626,7 +1651,7 @@ async function exportFlowImage(teamId, button) {
   } finally {
     button.disabled = false;
     button.textContent = originalLabel;
-    setStatus(`已载入 · v${state.data.schemaVersion}`, "ready");
+    showDataStatus();
   }
 }
 
@@ -1636,20 +1661,120 @@ function exportJson() {
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = `warzone-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(anchor);
   anchor.click();
-  URL.revokeObjectURL(url);
-  toast("已导出当前 JSON 备份");
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast("已导出当前资料");
+}
+
+function openDataMenu() {
+  let storageNote = "可以导出当前资料，或重新载入已保存的版本。";
+  if (offline) {
+    storageNote = offlineStore.sessionOnly
+      ? "修改仅在本次打开期间保留。关闭前请另存为 HTML。"
+      : "修改保存在当前浏览器。要分享最新配队或换设备继续编辑，请另存为 HTML。";
+  }
+  openModal(`
+    <header class="modal-head"><h2>数据与分享</h2><button class="modal-close" type="button" data-modal-action="close" aria-label="关闭">×</button></header>
+    <p class="modal-intro">${storageNote}</p>
+    <div class="offline-files">
+      ${offline ? '<button class="primary-button" id="downloadHtmlButton">另存为单文件 HTML</button>' : ""}
+      <div class="offline-tools">
+        <button class="secondary-button" id="exportJsonButton">导出 JSON</button>
+        ${offline ? `<button class="secondary-button" id="importJsonButton">导入 JSON</button>
+        <button class="secondary-button" id="historyButton" aria-expanded="false" aria-controls="backupHistory">历史备份</button>` : ""}
+        <button class="secondary-button" id="reloadDataButton">重新载入</button>
+      </div>
+      <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+      <div id="backupHistory" aria-live="polite" hidden></div>
+    </div>`, "modal-small");
+
+  document.querySelector("#exportJsonButton").onclick = exportJson;
+  document.querySelector("#reloadDataButton").onclick = () => {
+    closeModal();
+    loadData({ announce: true });
+  };
+  if (!offline) return;
+
+  const fileInput = document.querySelector("#importJsonInput");
+  document.querySelector("#importJsonButton").onclick = () => fileInput.click();
+  fileInput.onchange = async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    try {
+      // The save dialog will ask how to classify any new operation tokens.
+      const data = validateOfflineDataset(JSON.parse(await file.text()), { checkOperations: false });
+      if (fileInput.isConnected) confirmDatasetReplacement(data, `导入「${file.name}」`);
+    } catch (error) {
+      toast(`导入失败：${error instanceof SyntaxError ? "文件不是有效的 JSON" : error.message}`, "error");
+    } finally {
+      fileInput.value = "";
+    }
+  };
+  document.querySelector("#downloadHtmlButton").onclick = () => {
+    try {
+      offlineStore.exportHtml(state.data);
+      toast("已生成包含当前资料的 HTML");
+    } catch (error) {
+      toast(`导出失败：${error.message}`, "error");
+    }
+  };
+  document.querySelector("#historyButton").onclick = toggleBackupHistory;
+}
+
+function confirmDatasetReplacement(data, action) {
+  if (confirm(`${action}将用 ${data.teams.length} 支队伍、${data.characters.length} 名角色替换当前资料。继续吗？`)) {
+    requestDatasetSave(data, "资料已更新");
+  }
+}
+
+async function toggleBackupHistory(event) {
+  const button = event.currentTarget;
+  const historyPanel = document.querySelector("#backupHistory");
+  historyPanel.hidden = !historyPanel.hidden;
+  button.setAttribute("aria-expanded", String(!historyPanel.hidden));
+  if (historyPanel.hidden) return;
+  historyPanel.textContent = "正在读取备份…";
+  try {
+    const backups = await offlineStore.listBackups();
+    if (!backups.length) {
+      historyPanel.textContent = "还没有备份。首次保存后，可以在这里恢复之前的资料。";
+      return;
+    }
+    historyPanel.innerHTML = `<label class="field"><span>选择保存前的版本</span><select id="backupSelect"></select></label>
+      <button class="secondary-button" id="restoreBackupButton">恢复所选备份</button>`;
+    const select = historyPanel.querySelector("select");
+    for (const backup of backups) {
+      const time = new Date(backup.savedAt).toLocaleString("zh-CN", { hour12: false });
+      select.add(new Option(`版本 ${backup.id} · ${time}`));
+    }
+    historyPanel.querySelector("button").onclick = async () => {
+      try {
+        const data = await offlineStore.readBackup(backups[select.selectedIndex].id);
+        if (select.isConnected) confirmDatasetReplacement(data, "恢复所选备份");
+      } catch (error) {
+        toast(error.message, "error");
+      }
+    };
+  } catch (error) {
+    historyPanel.textContent = error.message;
+  }
+}
+
+async function readServerData() {
+  const response = await fetch(`/api/data?t=${Date.now()}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
 }
 
 async function loadData({ announce = false } = {}) {
   setStatus("正在读取", "saving");
   try {
-    const response = await fetch(`/api/data?t=${Date.now()}`, { cache: "no-store" });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    state.data = await response.json();
+    state.data = offline ? await offlineStore.load() : await readServerData();
     rebuildMaps();
-    setStatus(`已载入 · v${state.data.schemaVersion}`, "ready");
-    if (announce) toast("已重新载入 JSON");
+    showDataStatus();
+    if (announce) toast("已重新载入资料");
     const route = parseRoute();
     if ((route.view === "team" && !teamById.has(route.id)) || (route.view === "character" && !characterById.has(route.id))) navigate("teams", null, { replace: true });
     else routeFromLocation();
@@ -1737,10 +1862,22 @@ modalRoot.addEventListener("click", (event) => {
     teamEditor.scrollTop = modalRoot.querySelector(".modal-panel")?.scrollTop || 0;
     syncTeamEditorFromDom(false);
     const team = teamEditor.draftData.teams.find((item) => item.id === teamEditor.teamId);
-    const phase = team.flow.phases[Number(target.dataset.phaseIndex)];
+    const phaseIndex = Number(target.dataset.phaseIndex);
+    const phase = team.flow.phases[phaseIndex];
     const actorId = team.lineup[0].characterId;
-    phase.steps.push({ mode: "standard", actorId, actorLabel: characterById.get(actorId)?.shortName || "角色", text: "出场", sequence: ["出场"] });
+    const actorLabel = characterById.get(actorId)?.shortName || "角色";
+    if (target.dataset.stepMode === "alternating") {
+      phase.steps.push({
+        mode: "alternating", actorId, actorLabel, technique: "错轮轴",
+        selectionRule: { type: "alternateEachLoop", initialVariant: "A", order: ["A", "B"] },
+        variants: ["A", "B"].map((id) => ({ id, text: "", sequence: [] })),
+      });
+    } else {
+      phase.steps.push({ mode: "standard", actorId, actorLabel, text: "出场", sequence: ["出场"] });
+    }
     renderTeamEditor();
+    const added = modalRoot.querySelector(`.flow-edit-step[data-phase-index="${phaseIndex}"][data-step-index="${phase.steps.length - 1}"]`);
+    added.querySelector("textarea").focus();
   } else if (action === "unknown-modify") {
     document.querySelector("#unknownOperationLayer")?.remove();
     pendingUnknown = null;
@@ -1873,12 +2010,8 @@ document.querySelector("#homeButton").addEventListener("click", () => navigate("
 document.querySelector("#energyConfigButton").addEventListener("click", () => state.data && openEnergyConfig());
 document.querySelector("#professionConfigButton").addEventListener("click", () => state.data && openProfessionConfig());
 document.querySelector("#operationLegendButton").addEventListener("click", () => state.data && openOperationLegend());
-document.querySelector("#exportButton").addEventListener("click", () => state.data && exportJson());
-document.querySelector("#reloadButton").addEventListener("click", () => {
-  if (modalRoot.innerHTML && !confirm("当前编辑尚未保存，仍要重新载入吗？")) return;
-  closeModal();
-  loadData({ announce: true });
-});
+document.querySelector("#offlineButton").addEventListener("click", () => state.data && openDataMenu());
+document.body.classList.toggle("offline-mode", offline);
 window.addEventListener("popstate", () => state.data && routeFromLocation());
 window.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && modalRoot.innerHTML) {

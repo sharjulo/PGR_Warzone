@@ -3,18 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#090d12" />
+    <meta name="theme-color" content="#f2f6f8" />
     <title>PGR 战区作战台</title>
     <meta name="description" content="PGR 战区配队与操作流程查看、管理界面" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <div class="ambient ambient-a"></div>
-    <div class="ambient ambient-b"></div>
     <header class="topbar">
       <button class="brand" id="homeButton" aria-label="返回队伍矩阵">
         <span class="brand-mark">PGR</span>
-        <span class="brand-copy"><strong>战区作战台</strong><small>FORMATION / ROTATION</small></span>
+        <span class="brand-copy"><strong>战区作战台</strong></span>
       </button>
       <nav class="primary-nav" aria-label="主要导航">
         <button class="nav-item is-active" data-view="teams">队伍矩阵</button>
@@ -24,12 +22,12 @@
         <button class="icon-button" id="energyConfigButton" title="编辑能量配置">能量配置</button>
         <button class="icon-button" id="professionConfigButton" title="编辑职业配置">职业配置</button>
         <button class="icon-button" id="operationLegendButton" title="操作图例">操作图例</button>
-        <button class="icon-button" id="exportButton" title="导出 JSON 备份">导出</button>
-        <button class="icon-button" id="reloadButton" title="重新读取 JSON">重载</button>
+        <button class="icon-button" id="offlineButton">数据与分享</button>
         <div class="status-pill" id="dataStatus">读取中</div>
       </div>
     </header>
 
+    <p id="sessionNotice" class="session-notice" role="status" hidden>浏览器存储不可用。关闭前，请在「数据与分享」中另存为 HTML 以保留修改。</p>
     <main id="app" class="app-shell" aria-live="polite">
       <section class="loading-state">
         <span class="loading-line"></span>

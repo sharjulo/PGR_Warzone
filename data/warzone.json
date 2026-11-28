@@ -387,13 +387,13 @@
       "id": "character-021",
       "name": "阿德莱德·破渊",
       "shortName": "破渊",
-      "rank": "3S*",
+      "rank": "3S",
       "rankStatus": "confirmed",
       "profession": "聚变型",
       "attribute": "暗",
       "effect": "真意斩",
       "hasSignatureWeapon": true,
-      "weaponResonanceCount": 0
+      "weaponResonanceCount": 2
     }
   ],
   "teams": [
@@ -1011,10 +1011,9 @@
                 "mode": "standard",
                 "actorId": "character-010",
                 "actorLabel": "霁梦",
-                "text": "出场-长闪-一大，白-长闪-二大",
+                "text": "出场-长闪-一大-蓝-白*4-长普-二大-垫（消*2）",
                 "sequence": [
-                  "出场-长闪-一大",
-                  "白-长闪-二大"
+                  "出场-长闪-一大-蓝-白*4-长普-二大-垫（消*2）"
                 ]
               },
               {
@@ -1047,12 +1046,10 @@
                 "mode": "standard",
                 "actorId": "character-010",
                 "actorLabel": "霁梦",
-                "text": "出场-长闪-一大，白*2-长闪-（消耗三组三消）-二大，\n消*2-长闪-一大，蓝-长闪-二大",
+                "text": "一大-长闪-蓝-二大，\n消*2-一大-蓝-白*4-长普-二大-垫（消*2）",
                 "sequence": [
-                  "出场-长闪-一大",
-                  "白*2-长闪-（消耗三组三消）-二大",
-                  "消*2-长闪-一大",
-                  "蓝-长闪-二大"
+                  "一大-长闪-蓝-二大",
+                  "消*2-一大-蓝-白*4-长普-二大-垫（消*2）"
                 ]
               },
               {
@@ -1082,8 +1079,8 @@
         "column": 4
       },
       "teamVariant": null,
-      "leaderCharacterId": "character-013",
-      "starterCharacterId": "character-014",
+      "leaderCharacterId": "character-015",
+      "starterCharacterId": "character-015",
       "lineup": [
         {
           "position": "蓝",
@@ -1091,18 +1088,23 @@
           "consciousness": [
             {
               "count": 4,
-              "name": "让娜"
+              "name": "达芬奇"
             },
             {
-              "count": 4,
-              "name": "芭斯隆"
+              "count": 2,
+              "name": "库莉珂"
+            },
+            {
+              "count": 2,
+              "name": "爱因斯坦娜"
             }
           ],
           "resonance": [
-            "攻击力/蓝球",
-            "必杀技"
+            "攻击力",
+            "QTE"
           ],
           "weaponResonance": [
+            "死线计时",
             "光耀余晖",
             "零落耀光"
           ],
@@ -1112,19 +1114,15 @@
         },
         {
           "position": "红",
-          "characterId": "character-014",
+          "characterId": "character-021",
           "consciousness": [
             {
               "count": 4,
-              "name": "达芬奇"
+              "name": "裴桑朵"
             },
             {
-              "count": 2,
+              "count": 4,
               "name": "桂尼"
-            },
-            {
-              "count": 2,
-              "name": "库莉珂"
             }
           ],
           "resonance": [
@@ -1133,7 +1131,8 @@
           ],
           "weaponResonance": [
             "超导轴光",
-            "星耀光矛"
+            "星耀光矛",
+            "死线计时"
           ],
           "auxiliaryMachine": [
             "专属"
@@ -1148,21 +1147,18 @@
               "name": "妮缪"
             },
             {
-              "count": 2,
-              "name": "库莉珂"
-            },
-            {
-              "count": 2,
-              "name": "爱因斯坦娜"
+              "count": 4,
+              "name": "芭斯隆"
             }
           ],
           "resonance": [
             "攻击力",
-            "职业技/必杀技"
+            "必杀技"
           ],
           "weaponResonance": [
             "泛域解构",
-            "光耀余晖"
+            "光耀余晖",
+            "零落耀光"
           ],
           "auxiliaryMachine": [
             "专属"
@@ -1170,15 +1166,15 @@
         }
       ],
       "flow": {
-        "variant": "轮椅",
+        "variant": "低配",
         "phases": [
           {
             "type": "startup",
             "steps": [
               {
                 "mode": "standard",
-                "actorId": "character-014",
-                "actorLabel": "谬影",
+                "actorId": "character-015",
+                "actorLabel": "极锋",
                 "text": "首发",
                 "sequence": [
                   "首发"
@@ -1188,10 +1184,9 @@
                 "mode": "standard",
                 "actorId": "character-013",
                 "actorLabel": "晖暮",
-                "text": "出场-长闪-长蓝-红-大，\n消*3-闪-长普",
+                "text": "出场-长闪-长普-红-大",
                 "sequence": [
-                  "出场-长闪-长蓝-红-大",
-                  "消*3-闪-长普"
+                  "出场-长闪-长普-红-大"
                 ]
               }
             ]
@@ -1201,33 +1196,31 @@
             "steps": [
               {
                 "mode": "standard",
-                "actorId": "character-015",
-                "actorLabel": "极锋",
-                "text": "出场-蓝-蓝-长普-白-长普-大，\n蓝-蓝-长普-红-红-长普-白-长普-大",
+                "actorId": "character-021",
+                "actorLabel": "破渊",
+                "text": "出场-闪-蓝-红-长红-红-长红-大，\n白-闪-长普-大",
                 "sequence": [
-                  "出场-蓝-蓝-长普-白-长普-大",
-                  "蓝-蓝-长普-红-红-长普-白-长普-大"
+                  "出场-闪-蓝-红-长红-红-长红-大",
+                  "白-闪-长普-大"
                 ]
               },
               {
                 "mode": "standard",
-                "actorId": "character-014",
-                "actorLabel": "谬影",
-                "text": "出场-蓝-蓝-闪-蓝-一大，\n黄-黄-红-黄-二大",
+                "actorId": "character-015",
+                "actorLabel": "极锋",
+                "text": "出场-蓝-蓝-长普-白-长普-大，\n蓝-蓝-长普-红-红-长普-白-红-长普-大",
                 "sequence": [
-                  "出场-蓝-蓝-闪-蓝-一大",
-                  "黄-黄-红-黄-二大"
+                  "出场-蓝-蓝-长普-白-长普-大",
+                  "蓝-蓝-长普-红-红-长普-白-红-长普-大"
                 ]
               },
               {
                 "mode": "standard",
                 "actorId": "character-013",
                 "actorLabel": "晖暮",
-                "text": "出场-消-大，\n长闪-长蓝-红-大，\n消*3-闪-长普",
+                "text": "出场-长闪-红-（大）",
                 "sequence": [
-                  "出场-消-大",
-                  "长闪-长蓝-红-大",
-                  "消*3-闪-长普"
+                  "出场-长闪-红-（大）"
                 ]
               }
             ]
@@ -1421,19 +1414,19 @@
       },
       "teamVariant": null,
       "leaderCharacterId": "character-015",
-      "starterCharacterId": "character-003",
+      "starterCharacterId": "character-021",
       "lineup": [
         {
           "position": "蓝",
-          "characterId": "character-003",
+          "characterId": "character-021",
           "consciousness": [
             {
               "count": 4,
-              "name": "希格娜"
+              "name": "达芬奇"
             },
             {
               "count": 4,
-              "name": "达芬奇"
+              "name": "费列特二世"
             }
           ],
           "resonance": [
@@ -1445,12 +1438,12 @@
             "星耀光矛"
           ],
           "auxiliaryMachine": [
-            "伶崖"
+            "专属"
           ]
         },
         {
           "position": "红",
-          "characterId": "character-015",
+          "characterId": "character-002",
           "consciousness": [
             {
               "count": 4,
@@ -1467,11 +1460,10 @@
           ],
           "resonance": [
             "攻击力",
-            "必杀技/攻击力"
+            "职业技"
           ],
           "weaponResonance": [
-            "光耀余晖",
-            "零落耀光"
+            "泛域解构"
           ],
           "auxiliaryMachine": [
             "专属"
@@ -1479,7 +1471,7 @@
         },
         {
           "position": "黄",
-          "characterId": "character-002",
+          "characterId": "character-015",
           "consciousness": [
             {
               "count": 4,
@@ -1492,10 +1484,11 @@
           ],
           "resonance": [
             "攻击力",
-            "职业技"
+            "必杀技"
           ],
           "weaponResonance": [
-            "泛域解构"
+            "光耀余晖",
+            "零落耀光"
           ],
           "auxiliaryMachine": [
             "专属"
@@ -1510,8 +1503,8 @@
             "steps": [
               {
                 "mode": "standard",
-                "actorId": "character-003",
-                "actorLabel": "回音",
+                "actorId": "character-021",
+                "actorLabel": "破渊",
                 "text": "首发",
                 "sequence": [
                   "首发"
@@ -1521,10 +1514,21 @@
                 "mode": "standard",
                 "actorId": "character-015",
                 "actorLabel": "极锋",
-                "text": "出场-蓝-蓝-长普-白-黄*5-大，\n垫（蓝-蓝-长普）",
+                "text": "出场-蓝-蓝-长普-白-红-长普-大，\n蓝-蓝-长普-红-红-长普-白-长普-大-垫蓝",
                 "sequence": [
-                  "出场-蓝-蓝-长普-白-黄*5-大",
-                  "垫（蓝-蓝-长普）"
+                  "出场-蓝-蓝-长普-白-红-长普-大",
+                  "蓝-蓝-长普-红-红-长普-白-长普-大-垫蓝"
+                ]
+              },
+              {
+                "mode": "standard",
+                "actorId": "character-002",
+                "actorLabel": "檀心",
+                "text": "出场-长红-绿-一大-蓝-点大*3-长大，\n长红-绿-红-一大-蓝-点大*3-长大，\n长红-绿-红-一大-蓝-点大*3-长大",
+                "sequence": [
+                  "出场-长红-绿-一大-蓝-点大*3-长大",
+                  "长红-绿-红-一大-蓝-点大*3-长大",
+                  "长红-绿-红-一大-蓝-点大*3-长大"
                 ]
               }
             ]
@@ -1534,34 +1538,31 @@
             "steps": [
               {
                 "mode": "standard",
-                "actorId": "character-002",
-                "actorLabel": "檀心",
-                "text": "出场-长红-绿-一大，\n蓝-点大*3-长大，\n长红-绿-一大，\n蓝-点大*4-长大",
-                "sequence": [
-                  "出场-长红-绿-一大",
-                  "蓝-点大*3-长大",
-                  "长红-绿-一大",
-                  "蓝-点大*4-长大"
-                ]
-              },
-              {
-                "mode": "standard",
-                "actorId": "character-003",
-                "actorLabel": "回音",
-                "text": "混",
-                "sequence": [
-                  "混"
-                ]
-              },
-              {
-                "mode": "standard",
                 "actorId": "character-015",
                 "actorLabel": "极锋",
-                "text": "出场-红-红-长普-白-长普-大，\n蓝-蓝-长普-蓝-蓝-长普-白-黄*5-大，\n垫（蓝-蓝-长普）",
+                "text": "出场-蓝-长普-白-红-长普-大，\n蓝-蓝-长普-红-红-长普-白-红-长普-大-垫蓝",
                 "sequence": [
-                  "出场-红-红-长普-白-长普-大",
-                  "蓝-蓝-长普-蓝-蓝-长普-白-黄*5-大",
-                  "垫（蓝-蓝-长普）"
+                  "出场-蓝-长普-白-红-长普-大",
+                  "蓝-蓝-长普-红-红-长普-白-红-长普-大-垫蓝"
+                ]
+              },
+              {
+                "mode": "standard",
+                "actorId": "character-021",
+                "actorLabel": "破渊",
+                "text": "出场-闪-白-闪-长普-大",
+                "sequence": [
+                  "出场-闪-白-闪-长普-大"
+                ]
+              },
+              {
+                "mode": "standard",
+                "actorId": "character-002",
+                "actorLabel": "檀心",
+                "text": "出场-长红-绿-一大-蓝-点大*3-长大，\n长红-绿-红-一大-蓝-点大*3-长大",
+                "sequence": [
+                  "出场-长红-绿-一大-蓝-点大*3-长大",
+                  "长红-绿-红-一大-蓝-点大*3-长大"
                 ]
               }
             ]
@@ -2415,8 +2416,7 @@
         "team-007"
       ],
       "character-003": [
-        "team-001",
-        "team-007"
+        "team-001"
       ],
       "character-004": [
         "team-002",
@@ -2458,7 +2458,6 @@
         "team-005"
       ],
       "character-014": [
-        "team-005",
         "team-010"
       ],
       "character-015": [
@@ -2480,7 +2479,10 @@
       ],
       "character-019": [],
       "character-020": [],
-      "character-021": []
+      "character-021": [
+        "team-005",
+        "team-007"
+      ]
     }
   }
 }
